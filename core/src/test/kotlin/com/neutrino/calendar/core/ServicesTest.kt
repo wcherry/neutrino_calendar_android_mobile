@@ -21,6 +21,7 @@ import com.neutrino.calendar.core.service.PlacesService
 import com.neutrino.calendar.core.service.RemindersService
 import com.neutrino.calendar.core.service.TasksService
 import com.neutrino.calendar.core.sync.PendingWrites
+import com.neutrino.shared.core.crypto.SecretStream
 import com.neutrino.shared.core.crypto.Sodium
 import com.neutrino.shared.core.keys.Keyring
 import kotlinx.coroutines.runBlocking
@@ -289,6 +290,7 @@ class ServicesTest {
         val uploaded = files.upload("meeting notes".toByteArray(), "notes", "text/plain")
         assertEquals("notes.txt", uploaded.name)
         val stored = server.fake.files[uploaded.id]!!
+        assertTrue("attachments are NEB1 (#350)", SecretStream.hasNeb1Magic(stored.blob))
         assertFalse("ciphertext on the server", stored.blob.decodeToString().contains("meeting"))
         assertEquals("Attachments", api.folder(server.fake.userId).folders.firstOrNull()?.name ?: "Attachments")
 
