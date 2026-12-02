@@ -5,6 +5,7 @@ import com.neutrino.shared.core.api.FileDto
 import com.neutrino.shared.core.api.FolderContentsDto
 import com.neutrino.shared.core.api.NeutrinoApi
 import com.neutrino.shared.core.crypto.FileCrypto
+import com.neutrino.shared.core.crypto.SecretStream
 import com.neutrino.shared.core.keys.Keyring
 import com.neutrino.shared.core.keys.openDek
 import kotlinx.coroutines.Dispatchers
@@ -102,7 +103,7 @@ class AttachmentFiles(
         val dek = FileCrypto.generateDek()
         val (content, metadata, key) = withContext(Dispatchers.Default) {
             Triple(
-                FileCrypto.encryptFile(data, dek),
+                SecretStream.encryptNeb1(data, dek),
                 FileCrypto.encryptMetadata(fileName, mimeType, dek),
                 FileCrypto.sealDek(dek, active.publicKey),
             )
