@@ -172,7 +172,9 @@ fun EventDetailScreen(occurrence: EventOccurrence, onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 FormSection(footer = when {
-                    event.source.badge != null -> "Synced from ${event.source.badge}. Edit it there: changes can't be sent back to ${event.source.badge} yet."
+                    event.readOnly -> "Only whoever organises this event, or wherever it was made, can change it."
+                    event.source.badge != null && rules.reachesItsSource(event) -> "Synced with ${event.source.badge}. Changes you make here are made there too."
+                    event.source.badge != null -> "Synced from ${event.source.badge}. Edit it there, or turn on sending changes back in Settings on the web."
                     event.source == EventSource.Holidays -> "A public holiday, worked out on this phone from the holiday calendar you added."
                     event.invitation != null -> event.invitation!!.let { "${it.organizerName} (${it.organizerEmail}) invited you. Only they can change it." }
                     rules.isReadOnly(event) -> "This calendar is read-only, so its events can't be changed."

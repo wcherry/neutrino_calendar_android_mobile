@@ -46,6 +46,8 @@ data class CalendarEvent(
     val guests: List<EventGuest> = emptyList(),
     /** Set when somebody else invited the user. Only they can change the event. */
     val invitation: EventInvitedBy? = null,
+    /** Its provider doesn't let this account change it: somebody else's meeting, for one. */
+    val readOnly: Boolean = false,
 ) {
     /** Whether this is a series: an event with a rule. An exception is never one. */
     val isRecurring: Boolean get() = !recurrenceRule.isNullOrEmpty()
@@ -78,6 +80,7 @@ data class CalendarEvent(
                 availability = EventAvailability.of(wire.availability),
                 guests = wire.guests ?: emptyList(),
                 invitation = wire.invitation,
+                readOnly = wire.readOnly ?: false,
             )
         }
     }
@@ -141,6 +144,7 @@ data class EventWire(
     val availability: String? = null,
     val guests: List<EventGuest>? = null,
     val invitation: EventInvitedBy? = null,
+    val readOnly: Boolean? = null,
 )
 
 @Serializable

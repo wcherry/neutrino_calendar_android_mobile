@@ -9,6 +9,7 @@ import com.neutrino.calendar.core.model.CalendarRules
 import com.neutrino.calendar.core.model.CalendarSource
 import com.neutrino.calendar.core.model.EventFilter
 import com.neutrino.calendar.core.model.EventSource
+import com.neutrino.calendar.core.model.EventWire
 import com.neutrino.calendar.core.model.ListCalendarsWire
 import com.neutrino.calendar.core.model.ServerDate
 import com.neutrino.calendar.core.model.SourceFilter
@@ -134,6 +135,20 @@ class CalendarRulesTest {
         assertFalse(rules.isEditable(event("c", "mine", EventSource.Google)))
         assertFalse(rules.isEditable(event("d", null, EventSource.Task)))
         assertEquals(listOf("mine"), CalendarRules.writable(listOf(calendar("mine"), calendar("us", readOnly = true))).map { it.id })
+    }
+
+    @Test
+    fun aSyncedEventIsEditableWhenItsCalendarSyncsBothWays() {
+        val google = calendar("g", kind = CalendarKind.CONNECTION).copy(twoWay = true)
+        val rules = CalendarRules(listOf(google, calendar("o", kind = CalendarKind.CONNECTION)))
+        assertTrue(rules.isEditable(event("a", "g", EventSource.Google)))
+        assertFalse(rules.isEditable(event("b", "o", EventSource.Outlook)))
+        // Somebody else's meeting.
+        val board = CalendarEvent.from(
+            EventWire(id = "m", title = "Board", startTime = "2026-10-01T09:00:00Z", endTime = "2026-10-01T10:00:00Z", source = "google", calendarId = "g", readOnly = true),
+        )!!
+        assertTrue(rules.isReadOnly(board))
+        assertFalse(rules.isEditable(board))
     }
 
     @Test
