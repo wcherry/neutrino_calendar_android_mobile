@@ -30,6 +30,7 @@ sealed class Route {
     object KeyCode : Route()
     object SetUpEncryption : Route()
     object CalendarFilter : Route()
+    object Invitations : Route()
 }
 
 sealed class EventEditorMode {

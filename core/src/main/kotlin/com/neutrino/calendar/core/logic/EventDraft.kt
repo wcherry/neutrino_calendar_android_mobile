@@ -36,6 +36,8 @@ data class CreateEventRequest(
     val calendarId: String? = null,
     /** Absent, busy. */
     val availability: EventAvailability? = null,
+    /** Invite the guests. Absent, they are only a list, and nobody is told anything. */
+    val inviteGuests: Boolean? = null,
 ) : JsonBody {
     override fun toJson(): JsonObject = encodeObject(serializer(), this)
 }
@@ -60,6 +62,8 @@ data class UpdateEventRequest(
     /** Moves the event, a series with its exceptions. One occurrence can't move on its own. */
     val calendarId: String? = null,
     val availability: EventAvailability? = null,
+    /** Invite guests who have not been. Not for one occurrence. */
+    val inviteGuests: Boolean? = null,
 ) : JsonBody {
     val isEmpty: Boolean get() = this == UpdateEventRequest()
     override fun toJson(): JsonObject = encodeObject(serializer(), this)
@@ -89,6 +93,12 @@ data class EventDraft(
     /** The calendar it goes in. Null for a new event means the default calendar. */
     val calendarId: String? = null,
     val availability: EventAvailability = EventAvailability.BUSY,
+    /** Guests already invited, in lower case. */
+    val invited: Set<String> = emptySet(),
+    /** Guests typed into this form, in lower case. */
+    val typed: Set<String> = emptySet(),
+    /** Whether to invite, once the user has said; see [inviteGuests]. */
+    val inviteChoice: Boolean? = null,
 ) {
 
     // ── Repeat ──────────────────────────────────────────────────────────────────────────────────
@@ -148,6 +158,18 @@ data class EventDraft(
         return copy(attendees = attendees + email)
     }
 
+    /** [addingAttendee] for a guest typed into the form. */
+    fun addingTypedGuest(raw: String): EventDraft? = addingAttendee(raw)?.let { it.copy(typed = typed + it.attendees.last().lowercase()) }
+
+    /** Guests that saving would invite, if [inviteGuests]. */
+    val uninvited: List<String> get() = attendees.filter { it.lowercase() !in invited }
+
+    /**
+     * On by itself only when every guest not invited yet was typed here: the rest may have come from
+     * a shared file, and inviting those would mail people the user never chose to.
+     */
+    val inviteGuests: Boolean get() = uninvited.isNotEmpty() && (inviteChoice ?: uninvited.all { it.lowercase() in typed })
+
     // ── Wire form ───────────────────────────────────────────────────────────────────────────────
 
     /** The times as the web writes them: all-day is dates, `T00:00:00Z` to `T23:59:59Z`; timed is two instants. */
@@ -173,6 +195,7 @@ data class EventDraft(
             calendarId = calendarId,
             // Busy is the server's default, so it isn't sent.
             availability = availability.takeIf { it != EventAvailability.BUSY },
+            inviteGuests = true.takeIf { inviteGuests },
         )
     }
 
@@ -191,6 +214,7 @@ data class EventDraft(
             attendees = attendees.takeIf { it != original.attendees },
             calendarId = calendarId?.takeIf { it != original.calendarId },
             availability = availability.takeIf { it != original.availability },
+            inviteGuests = true.takeIf { inviteGuests },
         )
     }
 
@@ -243,6 +267,7 @@ data class EventDraft(
                 attendees = event.attendees,
                 calendarId = event.calendarId,
                 availability = event.availability,
+                invited = event.guests.filter { !it.failed }.map { it.email.lowercase() }.toSet(),
             )
         }
 

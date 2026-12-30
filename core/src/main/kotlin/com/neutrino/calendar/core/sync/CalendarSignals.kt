@@ -20,7 +20,8 @@ import java.util.concurrent.TimeUnit
  * (`src/shared/drive_events/` in `neutrino`): `{"type":"calendar.changed","originClientId":…}`.
  *
  * A doorbell, not a delivery: it says only that something changed, and the app pulls the changes
- * itself. The same socket carries `drive.changed` signals and inbox records; both are ignored here.
+ * itself. The same socket carries `drive.changed` signals, ignored here, and inbox records, of which
+ * those about invitations count as a change.
  */
 object CalendarSignal {
     const val TYPE = "calendar.changed"
@@ -28,6 +29,8 @@ object CalendarSignal {
     /** Whether `text` is a calendar signal for a change some *other* client made. Unattributed counts as another's. */
     fun isRemoteChange(text: String, ownClientId: String): Boolean {
         val json = runCatching { CalendarJson.parseToJsonElement(text) as? JsonObject }.getOrNull() ?: return false
+        // An inbox record about an invitation: one arrived, was withdrawn, or was answered.
+        if (runCatching { json["eventType"]?.jsonPrimitive?.content }.getOrNull()?.startsWith("event_") == true) return true
         if (runCatching { json["type"]?.jsonPrimitive?.content }.getOrNull() != TYPE) return false
         return runCatching { json["originClientId"]?.jsonPrimitive?.content }.getOrNull() != ownClientId
     }

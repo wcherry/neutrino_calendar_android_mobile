@@ -24,6 +24,7 @@ class CalendarSync(
     private val tasks: TasksService,
     private val calendars: CalendarsService? = null,
     private val places: PlacesService? = null,
+    private val invitations: InvitationsService? = null,
     private val scope: CoroutineScope,
 ) {
     /** After every refresh: the app updates its system surfaces here. */
@@ -82,6 +83,7 @@ class CalendarSync(
             events.setCalendars(it.calendars.value)
         }
         events.pullChanges()
+        invitations?.reload()
         reminders.reload()
         // Tasks and places load at launch too: tasks are drawn on the calendar, and arrival alerts
         // are planned from both.

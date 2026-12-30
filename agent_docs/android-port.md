@@ -22,7 +22,7 @@ hosted server.
 ## 2. Feature map (iOS → Android)
 
 Ported directly: sign-in/registration/2FA, key setup, pairing, recovery kit, key code · month,
-week, day, year and agenda views · event create/edit/delete with time zones, guests, notes,
+week, day, year and agenda views · event create/edit/delete with time zones, guests (invited, with replies), notes,
 location and repeat rules, "this / this and following / all" edits and exceptions, edit conflicts
 · reminders (presets, repeat, snooze, done from the notification, linked to events/tasks) · tasks
 with Smart Add (`^date #tag !1 *weekly @Place`), tags, filters, reorder, scheduling onto the

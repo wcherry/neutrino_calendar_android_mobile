@@ -7,6 +7,7 @@ import com.neutrino.calendar.core.service.AttachmentFiles
 import com.neutrino.calendar.core.service.CalendarSync
 import com.neutrino.calendar.core.service.CalendarsService
 import com.neutrino.calendar.core.service.EventsService
+import com.neutrino.calendar.core.service.InvitationsService
 import com.neutrino.calendar.core.service.PlacesService
 import com.neutrino.calendar.core.service.RemindersService
 import com.neutrino.calendar.core.service.TasksService
@@ -59,13 +60,14 @@ class AppGraph(context: Context) {
     val tasks = TasksService(account.api, zone)
     val calendars = CalendarsService(account.api, File(this.context.noBackupFilesDir, "calendars.json"))
     val places = PlacesService(account.api) { account.keys.keyring() }
+    val invitations = InvitationsService(account.api)
     val attachmentFiles = AttachmentFiles(account.api, { account.keys.keyring() }, File(this.context.cacheDir, "attachments"))
     val pending = PendingWrites(File(this.context.noBackupFilesDir, "pending-writes.json"))
     private val signals = CalendarSignalsClient(
         account.http, scope, { account.auth.serverUrl },
         { runCatching { account.auth.accessToken() }.getOrNull() }, account.api.clientId,
     )
-    val sync = CalendarSync(account.api, signals, pending, events, reminders, tasks, calendars, places, scope)
+    val sync = CalendarSync(account.api, signals, pending, events, reminders, tasks, calendars, places, invitations, scope)
     val router = AppRouter()
     val alarms = ReminderAlarms(this.context)
     val geofences = GeofenceMonitor(this.context)
@@ -118,6 +120,7 @@ class AppGraph(context: Context) {
             reminders.reset()
             tasks.reset()
             calendars.reset()
+            invitations.reset()
             // The next account must not be alerted at this one's places, or reminded of its reminders.
             places.reset()
             geofences.stop()

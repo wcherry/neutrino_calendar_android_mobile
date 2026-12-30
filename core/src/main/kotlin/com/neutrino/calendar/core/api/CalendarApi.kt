@@ -13,10 +13,14 @@ import com.neutrino.calendar.core.model.CreateReminderRequest
 import com.neutrino.calendar.core.model.CreateTaskRequest
 import com.neutrino.calendar.core.model.EventChangesWire
 import com.neutrino.calendar.core.model.EventWire
+import com.neutrino.calendar.core.model.Invitation
+import com.neutrino.calendar.core.model.InvitationReply
+import com.neutrino.calendar.core.model.InvitationReplyRequest
 import com.neutrino.calendar.core.model.JsonBody
 import com.neutrino.calendar.core.model.ListAttachmentsWire
 import com.neutrino.calendar.core.model.ListCalendarsWire
 import com.neutrino.calendar.core.model.ListEventsWire
+import com.neutrino.calendar.core.model.ListInvitationsWire
 import com.neutrino.calendar.core.model.ListRemindersWire
 import com.neutrino.calendar.core.model.Reminder
 import com.neutrino.calendar.core.model.ReminderOccurrenceRequest
@@ -109,6 +113,13 @@ open class CalendarApi(http: OkHttpClient, auth: AuthClient) : NeutrinoApi(http,
         }.build()
         val wire = decode(EventChangesWire.serializer(), text(get(u)))
         return EventChanges(events(wire.events), wire.deletedIds, wire.cursor, wire.fullResyncRequired)
+    }
+
+    /** Invitations to events still to come, soonest first, answered ones included. */
+    suspend fun invitations(): List<Invitation> = read(ListInvitationsWire.serializer(), "/calendar/invitations").invitations
+
+    suspend fun answerInvitation(id: String, reply: InvitationReply) {
+        send("POST", "/calendar/invitations/$id/reply", InvitationReplyRequest(reply))
     }
 
     suspend fun event(id: String): CalendarEvent =

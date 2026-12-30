@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CalendarViewWeek
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
@@ -90,6 +91,7 @@ fun CalendarScreen() {
     val mode by graph.prefs.mode.collectAsState()
     val focus by events.focus.collectAsState()
     val generation by events.generation.collectAsState()
+    val hasInvitations = graph.invitations.invitations.collectAsState().value.isNotEmpty()
     WatchEvents()
     val scope = rememberCoroutineScope()
     var jumping by remember { mutableStateOf(false) }
@@ -165,6 +167,14 @@ fun CalendarScreen() {
                                 },
                             )
                         }
+                        if (hasInvitations) DropdownMenuItem(
+                            text = { Text("Invitations") },
+                            leadingIcon = { Icon(Icons.Filled.Email, null) },
+                            onClick = {
+                                choosingMode = false
+                                router.push(Route.Invitations)
+                            },
+                        )
                     }
                 }
             },

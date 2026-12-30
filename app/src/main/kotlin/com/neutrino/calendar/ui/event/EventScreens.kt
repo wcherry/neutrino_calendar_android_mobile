@@ -73,6 +73,7 @@ import com.neutrino.calendar.core.logic.RepeatRule
 import com.neutrino.calendar.core.model.CalendarEvent
 import com.neutrino.calendar.core.model.EditConflict
 import com.neutrino.calendar.core.model.EventSource
+import com.neutrino.calendar.core.model.InvitationReply
 import com.neutrino.calendar.core.model.RecurrenceScope
 import com.neutrino.calendar.core.model.ReminderPreset
 import com.neutrino.calendar.core.model.RepeatOption
@@ -173,6 +174,7 @@ fun EventDetailScreen(occurrence: EventOccurrence, onBack: () -> Unit) {
                 FormSection(footer = when {
                     event.source.badge != null -> "Synced from ${event.source.badge}. Edit it there: changes can't be sent back to ${event.source.badge} yet."
                     event.source == EventSource.Holidays -> "A public holiday, worked out on this phone from the holiday calendar you added."
+                    event.invitation != null -> event.invitation!!.let { "${it.organizerName} (${it.organizerEmail}) invited you. Only they can change it." }
                     rules.isReadOnly(event) -> "This calendar is read-only, so its events can't be changed."
                     else -> null
                 }) {
@@ -209,6 +211,30 @@ fun EventDetailScreen(occurrence: EventOccurrence, onBack: () -> Unit) {
                     }
                 }
             }
+            event.invitation?.let { invitation ->
+                item {
+                    val answering by graph.invitations.isAnswering.collectAsState()
+                    val answerError by graph.invitations.error.collectAsState()
+                    FormSection("Are You Going?") {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            AnswerButtons(InvitationReply.of(invitation.reply), !answering) { reply ->
+                                graph.scope.launch {
+                                    if (!graph.invitations.answer(invitation.invitationId, reply)) return@launch
+                                    events.pullChanges()
+                                    val open = router.current
+                                    if (open !is Route.Event || open.occurrence != occurrence) return@launch
+                                    // A no takes the event out of the calendar, so its screen closes.
+                                    router.pop()
+                                    if (reply != InvitationReply.DECLINED) {
+                                        router.push(Route.Event(occurrence.copy(event = event.copy(invitation = invitation.copy(reply = reply.raw)))))
+                                    }
+                                }
+                            }
+                            ErrorText(answerError)
+                        }
+                    }
+                }
+            }
             event.location?.takeIf { it.isNotEmpty() }?.let { location ->
                 item { FormSection("Location") { FormRow(divider = false) { SelectionContainer { Text(location) } } } }
             }
@@ -221,7 +247,11 @@ fun EventDetailScreen(occurrence: EventOccurrence, onBack: () -> Unit) {
                         FormRow {
                             Icon(Icons.Filled.Person, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(8.dp))
-                            SelectionContainer { Text(email) }
+                            SelectionContainer(Modifier.weight(1f)) { Text(email) }
+                            event.guests.firstOrNull { it.email.equals(email, ignoreCase = true) }?.let {
+                                Text(it.summary, style = MaterialTheme.typography.bodySmall,
+                                    color = if (it.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
@@ -308,6 +338,9 @@ fun EventEditorScreen(mode: EventEditorMode, onBack: () -> Unit) {
     var confirmingDelete by remember { mutableStateOf(false) }
     var pickingZone by remember { mutableStateOf(false) }
     val writable = calendars.writable
+    // Everyone is invited to a whole series, never to one occurrence of it; and an older server would
+    // take the request and tell nobody.
+    val canInvite = graph.invitations.isSupported.collectAsState().value && scope != RecurrenceScope.THIS
 
     /** A one-off is followed to its new time; a repeating one or a deleted one closes the event screen too. */
     fun finish(saved: CalendarEvent?) {
@@ -328,6 +361,7 @@ fun EventEditorScreen(mode: EventEditorMode, onBack: () -> Unit) {
         }
         saving = true
         error = null
+        if (!canInvite) draft = draft.copy(inviteChoice = false)
         coroutines.launch {
             try {
                 val saved = if (occurrence != null) events.update(occurrence, scope, initial, draft, overwrite) else events.create(draft)
@@ -403,7 +437,11 @@ fun EventEditorScreen(mode: EventEditorMode, onBack: () -> Unit) {
                 RepeatSection(draft, initial, scope) { draft = it }
             }
 
-            FormSection("Guests", footer = "Guests are saved with the event, but aren't invited or notified yet.") {
+            FormSection("Guests", footer = when {
+                canInvite && draft.inviteGuests -> "Invites ${draft.uninvited.joinToString()}. Guests without a Neutrino account get an email."
+                draft.invited.isNotEmpty() -> "Guests you invited are told when you change or delete this."
+                else -> "Guests are saved with the event, but not told about it."
+            }) {
                 draft.attendees.forEach { email ->
                     FormRow {
                         Icon(Icons.Filled.Person, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -413,7 +451,7 @@ fun EventEditorScreen(mode: EventEditorMode, onBack: () -> Unit) {
                     }
                 }
                 val addGuest = {
-                    val added = draft.addingAttendee(newGuest)
+                    val added = draft.addingTypedGuest(newGuest)
                     if (added != null) {
                         draft = added
                         newGuest = ""
@@ -421,6 +459,7 @@ fun EventEditorScreen(mode: EventEditorMode, onBack: () -> Unit) {
                         error = "“$newGuest” isn't an email address, or is already a guest."
                     }
                 }
+                if (canInvite && draft.uninvited.isNotEmpty()) SwitchRow("Send invitations", draft.inviteGuests) { draft = draft.copy(inviteChoice = it) }
                 PlainField(newGuest, { newGuest = it }, "Add guest email", divider = false, keyboard = KeyboardType.Email, onDone = addGuest)
             }
 

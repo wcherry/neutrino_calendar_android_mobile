@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -181,6 +182,7 @@ private fun RouteContent(route: Route) {
         is Route.HolidayCalendar -> HolidayCalendarScreen(route.id, back)
         Route.AddCountry -> AddCountryScreen(back)
         Route.SavedPlaces -> SavedPlacesScreen(back)
+        Route.Invitations -> com.neutrino.calendar.ui.event.InvitationsScreen(back)
         Route.CalendarFilter -> CalendarFilterScreen(back)
         Route.KeyOptions -> KeyOptionsScreen(back)
         Route.Pairing -> KeyFlow(back) { PairingScreen(it) }
@@ -230,6 +232,14 @@ private fun Banners(graph: AppGraph, tab: Tab) {
     val notice by graph.pending.notice.collectAsState()
     val filter by graph.prefs.sourceFilter.collectAsState()
     val bar = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 16.dp, vertical = 6.dp)
+    val invitations by graph.invitations.invitations.collectAsState()
+    if (tab == Tab.CALENDAR && graph.router.current == null) {
+        com.neutrino.calendar.core.service.InvitationsService.run { summary(waiting(invitations)) }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable { graph.router.push(Route.Invitations) }.padding(horizontal = 16.dp, vertical = 14.dp))
+        }
+    }
     if (tab == Tab.CALENDAR) filter.summary?.let {
         Text("Showing $it only", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = bar)
     }
