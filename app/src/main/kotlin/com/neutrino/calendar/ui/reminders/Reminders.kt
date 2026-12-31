@@ -69,12 +69,13 @@ import com.neutrino.calendar.ui.PageBar
 import com.neutrino.calendar.ui.event.ConflictDialog
 import com.neutrino.calendar.ui.event.PlainField
 import com.neutrino.calendar.ui.event.RecurrenceScopeDialog
-import kotlinx.coroutines.launch
+import com.neutrino.shared.android.ui.linesUnlessLarge
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * The Reminders tab: open reminders soonest first, completed ones after, filtered by the web's
@@ -212,7 +213,7 @@ fun ReminderRow(reminder: Reminder, taskTitle: String? = null, showsLink: Boolea
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(icon, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(4.dp))
-                        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = linesUnlessLarge())
                     }
                 }
             }

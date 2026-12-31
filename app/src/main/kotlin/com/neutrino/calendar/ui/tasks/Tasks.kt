@@ -98,8 +98,9 @@ import com.neutrino.calendar.ui.ErrorText
 import com.neutrino.calendar.ui.FormRow
 import com.neutrino.calendar.ui.FormSection
 import com.neutrino.calendar.ui.PageBar
-import kotlinx.coroutines.launch
+import com.neutrino.shared.android.ui.linesUnlessLarge
 import java.time.Instant
+import kotlinx.coroutines.launch
 
 /** Asks for fine location, in context: when a place is picked or Nearby is turned on. */
 @Composable
@@ -437,7 +438,7 @@ private fun Meta(text: String, icon: ImageVector) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(2.dp))
-        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = linesUnlessLarge())
     }
 }
 

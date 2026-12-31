@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Checklist
@@ -33,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,8 +63,6 @@ import com.neutrino.calendar.ui.tasks.TasksScreen
 import com.neutrino.shared.android.security.AppLock
 import com.neutrino.shared.android.ui.ConnectivityBanner
 import com.neutrino.shared.android.ui.LockScreen
-import com.neutrino.shared.core.sync.SyncActivity
-import kotlinx.coroutines.launch
 import com.neutrino.shared.android.ui.auth.LoginScreen
 import com.neutrino.shared.android.ui.auth.RegisterScreen
 import com.neutrino.shared.android.ui.auth.UnencryptedServerNotice
@@ -70,6 +70,8 @@ import com.neutrino.shared.android.ui.keys.EncryptionSetupScreen
 import com.neutrino.shared.android.ui.keys.KeyCodeScreen
 import com.neutrino.shared.android.ui.keys.PairingScreen
 import com.neutrino.shared.android.ui.keys.RecoveryKitScreen
+import com.neutrino.shared.core.sync.SyncActivity
+import kotlinx.coroutines.launch
 
 /** Signed out → sign-in; just registered → encryption setup; otherwise the tabs. The lock sits over all of it. */
 @Composable
@@ -149,8 +151,9 @@ private fun Home(graph: AppGraph) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
-            Connectivity(graph)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            var strip by remember { mutableStateOf(false) }
+            Connectivity(graph) { strip = it }
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (strip) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
                 val route = router.current
                 if (route == null) TabRoot(router.tab) else RouteContent(route)
             }
@@ -208,7 +211,7 @@ private fun KeyFlow(onBack: () -> Unit, content: @Composable (onDone: () -> Unit
 
 /** Offline, the queue of changes made offline, syncing, a failed replay with Retry, and "Back online". */
 @Composable
-private fun Connectivity(graph: AppGraph) {
+private fun Connectivity(graph: AppGraph, onShownChange: (Boolean) -> Unit) {
     val online by graph.isOnline.collectAsState()
     val writes by graph.pending.writes.collectAsState()
     val replaying by graph.pending.isReplaying.collectAsState()
@@ -223,6 +226,7 @@ private fun Connectivity(graph: AppGraph) {
         pendingChanges = writes.size,
         activity = activity,
         onRetry = { graph.scope.launch { graph.sync.catchUp() } },
+        onShownChange = onShownChange,
     )
 }
 

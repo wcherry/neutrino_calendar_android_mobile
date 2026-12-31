@@ -1,6 +1,5 @@
 package com.neutrino.calendar.ui.calendar
 
-import com.neutrino.calendar.core.model.EventAvailability
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,16 +64,18 @@ import com.neutrino.calendar.core.logic.EventDayRange
 import com.neutrino.calendar.core.logic.EventFormatting
 import com.neutrino.calendar.core.logic.EventOccurrence
 import com.neutrino.calendar.core.model.CalendarRules
+import com.neutrino.calendar.core.model.EventAvailability
 import com.neutrino.calendar.graph
 import com.neutrino.calendar.ui.Badge
 import com.neutrino.calendar.ui.DayPickerDialog
 import com.neutrino.calendar.ui.EventStyle
 import com.neutrino.calendar.ui.hexColor
-import kotlinx.coroutines.launch
+import com.neutrino.shared.android.ui.linesUnlessLarge
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * The Calendar tab: the same events as Day, Week, Month, Year or Agenda, with arrows that step by the
@@ -298,7 +299,7 @@ fun EventRow(occurrence: EventOccurrence, onClick: () -> Unit) {
             occurrence.event.location?.takeIf { it.isNotEmpty() }?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.LocationOn, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = linesUnlessLarge(), overflow = TextOverflow.Ellipsis)
                 }
             }
         }
