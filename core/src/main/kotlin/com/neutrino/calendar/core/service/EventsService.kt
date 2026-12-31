@@ -420,7 +420,8 @@ class EventsService(
             RecurrenceScope.ALL -> update(series, original, draft, overwrite)
             RecurrenceScope.THIS -> {
                 // One occurrence can't move calendar on its own; the server refuses it (400).
-                val r = request.copy(recurrenceRule = null, calendarId = null)
+                // Nor can anyone be invited to just one.
+                val r = request.copy(recurrenceRule = null, calendarId = null, inviteGuests = null)
                 if (r.isEmpty) return occurrence.event
                 api.editOccurrence(series.id, at, r).also { invalidate() }
             }

@@ -119,7 +119,9 @@ class CalendarRules(calendars: List<UserCalendar>) {
     fun isReadOnly(event: CalendarEvent): Boolean = event.source == EventSource.Holidays || calendarOf(event)?.readOnly == true
 
     /** Whether the event can be edited or deleted here. Synced provider events can't be yet (Epic 17). */
-    fun isEditable(event: CalendarEvent): Boolean = event.source == EventSource.Local && !isReadOnly(event)
+    fun isEditable(event: CalendarEvent): Boolean = 
+        // An event somebody else invited the user to is theirs to change.
+        event.source == EventSource.Local && event.invitation == null && !isReadOnly(event)
 
     /** The calendar's colour, or null for an event in no known calendar. */
     fun colorOf(event: CalendarEvent): String? = calendarOf(event)?.color

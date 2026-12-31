@@ -32,6 +32,8 @@ class FakeCalendar(val fake: FakeServer = FakeServer()) {
     val tasks = linkedMapOf<String, JsonObject>()
     val calendars = linkedMapOf<String, JsonObject>()
     val places = linkedMapOf<String, JsonObject>()
+    /** Null: a server that knows no invitations. */
+    var invitations: MutableMap<String, JsonObject>? = linkedMapOf()
     val attachments = mutableMapOf<String, MutableList<JsonObject>>()
     val deletions = mutableListOf<Pair<Int, String>>()
     var changeCounter = 0
@@ -89,6 +91,14 @@ class FakeCalendar(val fake: FakeServer = FakeServer()) {
         fun merge(row: JsonObject, changes: JsonObject) = JsonObject(row + changes.filterValues { it !is JsonNull } + changes.filterValues { it is JsonNull })
 
         when {
+            p.startsWith("/invitations") -> {
+                val held = invitations ?: return status(404)
+                if (p == "/invitations") return ok(buildJsonObject { put("invitations", JsonArray(held.values.toList())) })
+                val id = p.split("/")[2]
+                val row = held[id] ?: return status(410)
+                held[id] = merge(row, body!!)
+                return ok(held[id]!!)
+            }
             p == "/events" && r.method == "GET" -> return ok(buildJsonObject {
                 put("events", JsonArray(events.values.filter { it["cancelled"]?.jsonPrimitive?.booleanOrNull != true || it["recurringEventId"] != null }))
             })

@@ -42,6 +42,10 @@ data class CalendarEvent(
     val calendarId: String? = null,
     /** How the event shows the user's time. Busy from a server older than availability. */
     val availability: EventAvailability = EventAvailability.BUSY,
+    /** The attendees who were invited, with their replies. Empty unless the user is the organiser. */
+    val guests: List<EventGuest> = emptyList(),
+    /** Set when somebody else invited the user. Only they can change the event. */
+    val invitation: EventInvitedBy? = null,
 ) {
     /** Whether this is a series: an event with a rule. An exception is never one. */
     val isRecurring: Boolean get() = !recurrenceRule.isNullOrEmpty()
@@ -72,6 +76,8 @@ data class CalendarEvent(
                 cancelled = wire.cancelled ?: false,
                 calendarId = wire.calendarId,
                 availability = EventAvailability.of(wire.availability),
+                guests = wire.guests ?: emptyList(),
+                invitation = wire.invitation,
             )
         }
     }
@@ -133,6 +139,8 @@ data class EventWire(
     val cancelled: Boolean? = null,
     val calendarId: String? = null,
     val availability: String? = null,
+    val guests: List<EventGuest>? = null,
+    val invitation: EventInvitedBy? = null,
 )
 
 @Serializable
