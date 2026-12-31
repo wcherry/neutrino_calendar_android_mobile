@@ -31,6 +31,11 @@ data class UserCalendar(
     val country: String? = null,
     val region: String? = null,
     val includeObservances: Boolean = false,
+    /**
+     * A connection calendar whose events' changes the server sends back to the provider. False from
+     * a server older than two-way sync.
+     */
+    val twoWay: Boolean = false,
 ) {
     /** Never the default calendar, and a provider's only once its account is disconnected (the server enforces it: 409). */
     val isDeletable: Boolean get() = !isDefault && kind != CalendarKind.CONNECTION
@@ -115,13 +120,21 @@ class CalendarRules(calendars: List<UserCalendar>) {
     /** An event in no calendar this device knows of is shown, so nothing vanishes while the list loads. */
     fun isShown(event: CalendarEvent): Boolean = calendarOf(event)?.visible != false
 
-    /** A holiday, or anything in a read-only calendar. */
-    fun isReadOnly(event: CalendarEvent): Boolean = event.source == EventSource.Holidays || calendarOf(event)?.readOnly == true
+    /** A holiday, anything in a read-only calendar, or an event its provider doesn't let this account change. */
+    fun isReadOnly(event: CalendarEvent): Boolean =
+        event.source == EventSource.Holidays || event.readOnly || calendarOf(event)?.readOnly == true
 
-    /** Whether the event can be edited or deleted here. Synced provider events can't be yet (Epic 17). */
+    /**
+     * Whether changes to the event get to where it lives. One synced from a provider that the
+     * server only reads from would be changed here and nowhere else.
+     */
+    fun reachesItsSource(event: CalendarEvent): Boolean =
+        event.source == EventSource.Local || calendarOf(event)?.twoWay == true
+
+    /** Whether the event can be edited or deleted here. */
     fun isEditable(event: CalendarEvent): Boolean = 
         // An event somebody else invited the user to is theirs to change.
-        event.source == EventSource.Local && event.invitation == null && !isReadOnly(event)
+        reachesItsSource(event) && event.invitation == null && !isReadOnly(event)
 
     /** The calendar's colour, or null for an event in no known calendar. */
     fun colorOf(event: CalendarEvent): String? = calendarOf(event)?.color
