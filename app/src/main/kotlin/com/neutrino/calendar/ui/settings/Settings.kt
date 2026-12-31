@@ -128,7 +128,7 @@ fun SettingsScreen() {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             FormSection("Account") {
                 ValueRow("Signed in as", graph.account.auth.email ?: "—")
-                ValueRow("Server", graph.account.settings.serverUrl.removePrefix("https://"))
+                ValueRow("Server", graph.account.settings.connection.label)
                 ValueRow("Device name", graph.account.settings.deviceName, onClick = { editingDeviceName = true })
             }
 
