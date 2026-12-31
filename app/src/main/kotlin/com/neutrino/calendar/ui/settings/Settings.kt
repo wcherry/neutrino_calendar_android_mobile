@@ -44,6 +44,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -275,7 +281,7 @@ fun CalendarFilterScreen(onBack: () -> Unit) {
             CalendarSource.entries.forEach { source ->
                 val shown = filter.shown
                 val checked = shown?.contains(source) ?: false
-                FormRow(onClick = {
+                FormRow(Modifier.semantics { role = Role.Checkbox; toggleableState = ToggleableState(checked) }, onClick = {
                     val now = (shown ?: emptySet()).let { if (checked) it - source else it + source }
                     graph.prefs.setSourceFilter(SourceFilter(now))
                 }) {
@@ -346,7 +352,7 @@ private fun CalendarRow(calendar: UserCalendar, onVisible: (Boolean) -> Unit, on
             ).joinToString(" · ")
             if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(calendar.visible, onVisible)
+        Switch(calendar.visible, onVisible, Modifier.semantics { contentDescription = "Show ${calendar.name}" })
     }
 }
 

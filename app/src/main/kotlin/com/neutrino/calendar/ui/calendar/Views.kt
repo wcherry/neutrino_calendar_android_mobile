@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +59,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +86,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
@@ -150,10 +159,12 @@ fun MonthView(open: (EventOccurrence) -> Unit, refresh: () -> Unit) {
 @Composable
 private fun DayCell(day: LocalDate, inMonth: Boolean, isToday: Boolean, isSelected: Boolean, dots: List<Pair<Color, EventAvailability>>, compact: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
-    Column(modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    val spoken = listOfNotNull(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).format(day), "today".takeIf { isToday },
+        when (dots.size) { 0 -> null; 1 -> "1 event"; 2 -> "2 events"; else -> "3 or more events" }).joinToString(", ")
+    Column(modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).clearAndSetSemantics { contentDescription = spoken; selected = isSelected; role = Role.Button; onClick { onClick(); true } }, horizontalAlignment = Alignment.CenterHorizontally) {
         val size = if (compact) 28.dp else 32.dp
         Box(
-            Modifier.size(size).clip(CircleShape).background(if (isSelected) (if (isToday) primary else MaterialTheme.colorScheme.onSurface) else Color.Transparent),
+            Modifier.defaultMinSize(size, size).clip(CircleShape).background(if (isSelected) (if (isToday) primary else MaterialTheme.colorScheme.onSurface) else Color.Transparent),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -207,9 +218,9 @@ fun TimeGridView(days: List<LocalDate>, open: (EventOccurrence) -> Unit, onSelec
                 Spacer(Modifier.width(gutter))
                 days.forEach { day ->
                     val isToday = day == today
-                    Column(Modifier.weight(1f).clickable { onSelectDay?.invoke(day) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).clickable { onSelectDay?.invoke(day) }.semantics(mergeDescendants = true) { contentDescription = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).format(day) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Box(Modifier.size(28.dp).clip(CircleShape).background(if (isToday) primary else Color.Transparent), contentAlignment = Alignment.Center) {
+                        Box(Modifier.defaultMinSize(28.dp, 28.dp).clip(CircleShape).background(if (isToday) primary else Color.Transparent), contentAlignment = Alignment.Center) {
                             Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.bodyMedium, fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                                 color = if (isToday) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface)
                         }
@@ -273,7 +284,7 @@ private fun AllDayChip(o: EventOccurrence, color: Color, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).availabilityFill(o.availability, color, tint = 0.2f).clickable(onClick = onClick).padding(horizontal = 3.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (task != null) {
-            Icon(if (task.done) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null, Modifier.size(12.dp).clickable { scope.launch { graph.tasks.setDone(task, !task.done) } },
+            Icon(if (task.done) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, if (task.done) "Mark ${task.title} as not done" else "Mark ${task.title} as done", Modifier.size(12.dp).clickable { scope.launch { graph.tasks.setDone(task, !task.done) } },
                 tint = EventStyle.taskColor)
             Spacer(Modifier.width(2.dp))
         }
@@ -316,7 +327,7 @@ private fun DayColumn(day: LocalDate, placed: List<TimeGridLayout.Placed>, hourH
                 Column(Modifier.padding(horizontal = 3.dp, vertical = 2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (task != null) {
-                            Icon(if (task.done) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null,
+                            Icon(if (task.done) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, if (task.done) "Mark ${task.title} as not done" else "Mark ${task.title} as done",
                                 Modifier.size(12.dp).clickable { scope.launch { graph.tasks.setDone(task, !task.done) } }, tint = EventStyle.taskColor)
                             Spacer(Modifier.width(2.dp))
                         }
@@ -370,7 +381,9 @@ fun YearView(onSelectMonth: (LocalDate) -> Unit) {
     ) {
         items((1..12).map { LocalDate.of(focus.year, it, 1) }) { month ->
             val isThisMonth = month.year == today.year && month.month == today.month
-            Column(Modifier.clickable { onSelectMonth(month) }) {
+            val spoken = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()).format(month)
+            // Its thirty little numbers are a picture of the month, not something to go through one by one.
+            Column(Modifier.clickable { onSelectMonth(month) }.clearAndSetSemantics { contentDescription = spoken; role = Role.Button; onClick { onSelectMonth(month); true } }) {
                 Text(month.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()), style = MaterialTheme.typography.titleSmall,
                     color = if (isThisMonth) primary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 CalendarGrid.monthDays(month, context).chunked(7).forEach { week ->
@@ -378,7 +391,7 @@ fun YearView(onSelectMonth: (LocalDate) -> Unit) {
                         week.forEach { day ->
                             val inMonth = day.month == month.month
                             val isToday = inMonth && day == today
-                            Box(Modifier.weight(1f).height(13.dp).clip(CircleShape).background(if (isToday) primary else Color.Transparent), contentAlignment = Alignment.Center) {
+                            Box(Modifier.weight(1f).heightIn(min = 13.dp).clip(CircleShape).background(if (isToday) primary else Color.Transparent), contentAlignment = Alignment.Center) {
                                 Text(if (inMonth) day.dayOfMonth.toString() else "", fontSize = 8.sp,
                                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                                     color = if (isToday) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface)
