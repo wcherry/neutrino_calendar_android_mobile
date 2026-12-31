@@ -32,17 +32,10 @@ object CalendarSignal {
         return runCatching { json["originClientId"]?.jsonPrimitive?.content }.getOrNull() != ownClientId
     }
 
-    /** `https://host` → `wss://host/api/v1/drive/notifications/ws?token=…`, and `http` → `ws`. */
-    fun socketUrl(baseUrl: String, token: String): String? {
-        val url = baseUrl.toHttpUrlOrNull() ?: return null
-        val scheme = when (url.scheme) {
-            "https" -> "wss"
-            "http" -> "ws"
-            else -> return null
-        }
-        val port = if ((url.scheme == "https" && url.port == 443) || (url.scheme == "http" && url.port == 80)) "" else ":${url.port}"
-        // Not percent-encoded: the server slices the token out of the raw query. A JWT is base64url.
-        return "$scheme://${url.host}$port/api/v1/drive/notifications/ws?token=$token"
+    /** The handshake for the notification socket. The token goes in a header: addresses end up in logs. */
+    fun socketRequest(baseUrl: String, token: String): Request? {
+        val url = "$baseUrl/api/v1/drive/notifications/ws".toHttpUrlOrNull() ?: return null
+        return Request.Builder().url(url).header("Authorization", "Bearer $token").build()
     }
 }
 
@@ -88,8 +81,7 @@ class CalendarSignalsClient(
     private fun open() {
         scope.launch {
             if (!running || socket != null) return@launch
-            val url = token()?.let { CalendarSignal.socketUrl(baseUrl(), it) } ?: return@launch
-            val request = runCatching { Request.Builder().url(url).build() }.getOrNull() ?: return@launch
+            val request = token()?.let { CalendarSignal.socketRequest(baseUrl(), it) } ?: return@launch
             socket = socketHttp.newWebSocket(request, object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
                     scope.launch {
