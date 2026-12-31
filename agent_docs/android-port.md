@@ -64,10 +64,11 @@ app says so), invitations, shared calendars, drag-to-move in the time grid, tabl
   add a holiday country; Up Next widget on the home screen showing the next event; launcher
   shortcuts and deep links.
 
+**Release build:** the minified app, on the emulator against a local server, registered, made its key, then added an event.
+
 **Not verified:** a physical device; the hosted server; an arrival reminder actually firing on
 entering a geofence; Today/Month widgets placed by hand; ICS import from another app; attachment
-open/add through the UI (its core path is in the live test); app lock with biometrics; release
-(R8) build at run time.
+open/add through the UI (its core path is in the live test); app lock with biometrics.
 
 ## 4. Next session checklist
 
@@ -75,7 +76,7 @@ open/add through the UI (its core path is in the live test); app lock with biome
 2. Physical device: sign in to an existing account, pair with the web, open an event attachment
    added on the web, add a saved place and check the web/iOS can read it.
 3. Arrival reminder: a task at a saved place, "Allow all the time", walk (or mock-location) in.
-4. `./gradlew :app:assembleRelease` with a signing config; run it (R8 + serialization + Rhino).
+4. Make the release key and put a build on a test track: `neutrino_shared_android/agent_docs/releasing-android.md`.
 
 ## 5. Found while porting (not fixed here)
 
